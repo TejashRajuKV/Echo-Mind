@@ -290,6 +290,9 @@ def analyze():
     claim, err = _validate_claim(data)
     if err:
         return jsonify({"error": "bad_request", "message": err}), 400
+    force_refresh = data.get("force_refresh", False)
+    if not isinstance(force_refresh, bool):
+        return jsonify({"error": "bad_request", "message": "force_refresh must be a boolean."}), 400
 
     session_id = _derive_session_id()
     session    = get_or_create_session(session_id)
@@ -307,7 +310,7 @@ def analyze():
 
     try:
         cached = context_snapshot.get("cache")
-        if context_snapshot.get("mode") == "exact_cache" and cached and cached.get("fresh") and isinstance(cached.get("result"), dict):
+        if not force_refresh and context_snapshot.get("mode") == "exact_cache" and cached and cached.get("fresh") and isinstance(cached.get("result"), dict):
             result = dict(cached["result"])
             result["cache_metadata"] = {
                 "hit": True, "age_seconds": cached.get("age_seconds"),
@@ -318,7 +321,7 @@ def analyze():
         else:
             result = analyze_claim(claim, current_points, current_badges)
             result["cache_metadata"] = {
-                "hit": False, "mode": context_snapshot.get("mode", "fresh"),
+                "hit": False, "mode": "fresh" if force_refresh else context_snapshot.get("mode", "fresh"),
                 "related_investigations": [
                     {"claim": item.get("claim"), "verdict": item.get("verdict"),
                      "similarity": item.get("similarity"), "relation": item.get("relation"),

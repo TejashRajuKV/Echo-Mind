@@ -35,6 +35,23 @@ def test_analyze_rejects_bad_json_shape(client):
     response = client.post('/analyze', data='[]', content_type='application/json')
     assert response.status_code == 400
 
+
+def test_recheck_bypasses_fresh_cache(client, monkeypatch):
+    cached = {"classification": "Trustworthy"}
+    fresh = {"classification": "Unverified"}
+    monkeypatch.setattr("context_memory.prepare_context", lambda *_: {
+        "mode": "exact_cache", "cache": {"fresh": True, "result": cached}, "matches": [],
+    })
+    monkeypatch.setattr("context_memory.record_investigation", lambda *_: {})
+    monkeypatch.setattr(app_module, "analyze_claim", lambda *_: dict(fresh))
+    normal = client.post("/analyze", json={"claim": "Sample claim"}).get_json()
+    assert normal["classification"] == "Trustworthy"
+    assert normal["cache_metadata"]["hit"]
+    renewed = client.post("/analyze", json={"claim": "Sample claim", "force_refresh": True}).get_json()
+    assert renewed["classification"] == "Unverified"
+    assert renewed["cache_metadata"]["hit"] is False
+    assert client.post("/analyze", json={"claim": "Sample claim", "force_refresh": "true"}).status_code == 400
+
 def test_analyze_rejects_blank_or_oversized_claim(client, monkeypatch):
     monkeypatch.setattr(app_module, 'MAX_CLAIM_LENGTH', 8)
     assert client.post('/analyze', json={'claim': '   '}).status_code == 400

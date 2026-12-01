@@ -326,6 +326,9 @@ function initializeDemoFunctionality() {
     });
 
     const SAVED_CLAIMS_KEY = 'echomind_saved_claims';
+    const SNAPSHOT_KEY = 'echomind_saved_checks_v1';
+    const latestChecks = new Map();
+    let checking = false;
     let recentChecks = [];
     let libraryView = 'recent';
 
@@ -338,16 +341,49 @@ function initializeDemoFunctionality() {
         }
     }
 
+    function readSnapshots() {
+        try {
+            const records = JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || '{}');
+            return new Map(Object.entries(records || {}).filter(([, pair]) => Array.isArray(pair) &&
+                pair.length && pair.every(record => record && Array.isArray(record.sources) &&
+                    Number.isFinite(Date.parse(record.date)))));
+        } catch {
+            return new Map();
+        }
+    }
+
+    function saveSnapshots(claim, snapshot) {
+        const records = readSnapshots();
+        if (snapshot) records.set(claim, [snapshot, ...(records.get(claim) || [])].slice(0, 2));
+        else records.delete(claim);
+        const saved = new Set(getSavedClaims());
+        localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(Object.fromEntries(
+            [...records].filter(([key]) => saved.has(key))
+        )));
+    }
+
+    function describeChanges(pair) {
+        const [current, previous] = pair;
+        if (!previous) return 'First saved check';
+        const keys = record => new Set(record.sources.map(source => source.url || JSON.stringify([source.publisher, source.title])));
+        const before = keys(previous);
+        const after = keys(current);
+        const added = [...after].filter(key => !before.has(key)).length;
+        const removed = [...before].filter(key => !after.has(key)).length;
+        return `${previous.outcome === current.outcome ? 'Same outcome' : previous.outcome + ' → ' + current.outcome} · ${added} new, ${removed} removed sources`;
+    }
+
     function renderClaimLibrary() {
         const list = document.getElementById('claimLibraryList');
         const count = document.getElementById('historyCount');
         if (!list) return;
 
         const savedClaims = getSavedClaims();
+        const snapshots = readSnapshots();
         if (count) count.textContent = String(recentChecks.length);
         const entries = libraryView === 'recent'
             ? recentChecks.map(entry => ({ ...entry, saved: savedClaims.includes(entry.claim) }))
-            : savedClaims.map(claim => ({ claim, verdict: 'Saved', score: null, saved: true }));
+            : savedClaims.map(claim => ({ claim, verdict: snapshots.get(claim)?.[0]?.outcome || 'Saved', saved: true }));
 
         if (!entries.length) {
             list.innerHTML = `<p class="library-empty">${libraryView === 'recent' ? 'Your checked claims will appear here.' : 'Save a claim from Recent to keep it here.'}</p>`;
@@ -355,14 +391,21 @@ function initializeDemoFunctionality() {
         }
 
         list.innerHTML = entries.map(entry => `
-            <div class="claim-library-item">
+            <div class="claim-library-item ${libraryView === 'saved' ? 'claim-library-item-saved' : ''}">
                 <button type="button" class="library-load-claim" data-load-claim="${escapeHTML(entry.claim)}" title="Load this claim into the checker">
                     <span class="library-claim-text">${escapeHTML(entry.claim)}</span>
                     <span class="library-claim-meta">${escapeHTML(entry.verdict || 'Checked')}${entry.verdict !== 'Unverified' && entry.score !== null && entry.score !== undefined ? ` · ${escapeHTML(entry.score)}/100` : ''}</span>
                 </button>
+                ${libraryView === 'saved' ? `<button type="button" class="action-btn" data-recheck-claim="${escapeHTML(entry.claim)}" ${checking ? 'disabled' : ''}>Recheck</button>` : ''}
                 <button type="button" class="library-save-claim ${entry.saved ? 'is-saved' : ''}" data-save-claim="${escapeHTML(entry.claim)}" aria-label="${entry.saved ? 'Remove saved claim' : 'Save claim'}" title="${entry.saved ? 'Remove saved claim' : 'Save claim'}">
-                    <i class="${entry.saved ? 'fas' : 'far'} fa-bookmark" aria-hidden="true"></i>
+                    ${entry.saved ? 'Remove' : 'Save'}
                 </button>
+                ${libraryView === 'saved' && snapshots.has(entry.claim) ? `
+                    <details class="saved-check-comparison">
+                        <summary>${escapeHTML(describeChanges(snapshots.get(entry.claim)))}</summary>
+                        ${snapshots.get(entry.claim).map(record => `<p>${escapeHTML(formatCheckDate(record.date))} · ${escapeHTML(record.outcome)}</p>
+                            <ul>${record.sources.map(source => `<li>${renderBriefSource(source)}</li>`).join('') || '<li>No sources retrieved</li>'}</ul>`).join('')}
+                    </details>` : ''}
             </div>
         `).join('');
     }
@@ -908,8 +951,10 @@ function initializeDemoFunctionality() {
         `);
     }
 
-    checkClaimBtn.addEventListener('click', async function() {
-        const claim = claimInput.value.trim();
+    checkClaimBtn.addEventListener('click', () => runCheck(claimInput.value.trim()));
+
+    async function runCheck(claim, forceRefresh = false) {
+        if (checking) return;
         
         if (!claim) {
             demoOutput.innerHTML = `
@@ -921,8 +966,12 @@ function initializeDemoFunctionality() {
             return;
         }
         
-        // Show rich loading state
-        demoOutput.innerHTML = `
+        checking = true;
+        checkClaimBtn.disabled = true;
+        renderClaimLibrary();
+        const status = document.getElementById('libraryStatus');
+        if (forceRefresh) status.textContent = 'Rechecking saved claim…';
+        else demoOutput.innerHTML = `
             <div class="loading" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem 1.5rem; gap: 1rem; text-align: center;">
                 <div class="spinner" style="width: 44px; height: 44px; border: 4px solid #f1f5f9; border-top: 4px solid #6366f1; border-radius: 50%; animation: spin 1s linear infinite;"></div>
                 <div style="font-weight: 700; color: #1e293b; font-size: 1.1rem;">
@@ -937,7 +986,6 @@ function initializeDemoFunctionality() {
         try {
             const apiUrl = getApiUrl();
             const sessionId = getEchoMindSessionId();
-            console.log('🚀 Sending claim to backend:', apiUrl, 'Session:', sessionId);
 
             const response = await fetch(apiUrl, {
                 method: 'POST',
@@ -945,7 +993,7 @@ function initializeDemoFunctionality() {
                     'Content-Type': 'application/json',
                     'X-Session-ID': sessionId
                 },
-                body: JSON.stringify({ claim: claim }),
+                body: JSON.stringify({ claim, ...(forceRefresh ? { force_refresh: true } : {}) }),
             });
 
             if (!response.ok) {
@@ -955,16 +1003,36 @@ function initializeDemoFunctionality() {
 
             const data = await response.json();
             const brief = makeBrief(data, claim);
+            if (forceRefresh && (brief.incomplete || data.cache_metadata?.hit)) {
+                throw new Error('A fresh result is unavailable.');
+            }
+            if (!brief.incomplete) {
+                latestChecks.set(claim, brief);
+                if (getSavedClaims().includes(claim)) {
+                    try {
+                        if (forceRefresh || !readSnapshots().has(claim)) saveSnapshots(claim, brief);
+                        if (forceRefresh) status.textContent = 'Saved check updated.';
+                    } catch {
+                        status.textContent = 'The check succeeded, but browser storage could not save it.';
+                    }
+                }
+            }
+            if (forceRefresh) claimInput.value = claim;
             demoOutput.innerHTML = sanitizeHtml(displayAnalysisResult(data, brief));
             document.getElementById('copyCheckReply').addEventListener('click', () => showCheckReply(brief));
             bindActionToolbarEvents(data, claim);
-            refreshClaimLibrary();
+            if (!forceRefresh) refreshClaimLibrary();
 
         } catch (error) {
             console.error('Fetch Error:', error);
-            demoOutput.innerHTML = sanitizeHtml(displayError(error.message));
+            if (forceRefresh) status.textContent = 'Recheck could not finish. The previous saved check is still available.';
+            else demoOutput.innerHTML = sanitizeHtml(displayError(error.message));
+        } finally {
+            checking = false;
+            checkClaimBtn.disabled = false;
+            renderClaimLibrary();
         }
-    });
+    }
 
     function showCheckReply(brief) {
         const reply = [
@@ -1017,6 +1085,12 @@ function initializeDemoFunctionality() {
                 return;
             }
 
+            const recheckButton = event.target.closest('[data-recheck-claim]');
+            if (recheckButton) {
+                runCheck(recheckButton.dataset.recheckClaim, true);
+                return;
+            }
+
             const loadButton = event.target.closest('[data-load-claim]');
             if (loadButton) {
                 claimInput.value = loadButton.dataset.loadClaim || '';
@@ -1032,7 +1106,12 @@ function initializeDemoFunctionality() {
                 const next = saved.includes(claim)
                     ? saved.filter(item => item !== claim)
                     : [claim, ...saved].slice(0, 30);
-                localStorage.setItem(SAVED_CLAIMS_KEY, JSON.stringify(next));
+                try {
+                    localStorage.setItem(SAVED_CLAIMS_KEY, JSON.stringify(next));
+                    saveSnapshots(claim, next.includes(claim) ? latestChecks.get(claim) : null);
+                } catch {
+                    document.getElementById('libraryStatus').textContent = 'Browser storage could not save this change.';
+                }
                 renderClaimLibrary();
             }
         });

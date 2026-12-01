@@ -127,6 +127,10 @@ Install optional test tools with python -m pip install pytest schedule and npm i
 
 The browser suite uses deterministic mocked API responses. It does not verify live Gemini, news-provider credentials, Render persistence, or deployment configuration. API-backed behavior should be checked separately with the provider keys and deployed service.
 
+### Usability pilot
+
+Invite 5–8 volunteers to try a sample forwarded post on a phone. Ask each person to check it, open a source, and prepare a group chat reply. Use the worked examples or provide a sample without private messages. Aim for at least 80% to finish without help, then ask each person what “Not verified” means and note where they got stuck.
+
 ## Feature audit — November 25, 2026
 
 The local regression run passed 70 Python tests and 9 Chromium browser tests. Browser checks cover analysis rendering and sanitization, timeline, subscriptions, shareable reports, document scanning, metrics, correction submission, empty-evidence results, and CSV export. These browser checks use mocked API responses; they do not establish live provider availability.

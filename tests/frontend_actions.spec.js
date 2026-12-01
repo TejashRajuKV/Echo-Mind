@@ -267,6 +267,39 @@ test('mobile screenshot check produces a shareable evidence reply', async ({ pag
   expect(await page.evaluate(() => window.copiedReply)).toBe(reply);
 });
 
+test('saved recheck compares snapshots, reports failure, and survives reload', async ({ page }) => {
+  await page.route(apiOrigin + '/history', route => route.fulfill({ json: {
+    history: [{ claim: 'A deterministic test claim', verdict: 'Suspicious' }],
+  } }));
+  await page.route(apiOrigin + '/analyze', route => {
+    const body = route.request().postDataJSON();
+    if (!body.force_refresh) return route.fulfill({ json: analysis });
+    return route.fulfill({ json: {
+      ...analysis, classification: 'False', evidence_sources: [
+        { ...analysis.evidence_sources[0], stance: 'refutes' },
+        { ...analysis.evidence_sources[1], url: 'https://example.net/new', stance: 'refutes' },
+      ],
+    } });
+  });
+  await page.locator('#checkClaim').click();
+  await page.locator('#claimLibrary > summary').click();
+  await page.locator('[data-save-claim]').click();
+  await page.locator('[data-library-view="saved"]').click();
+  const request = page.waitForRequest(req => req.url() === apiOrigin + '/analyze' && req.postDataJSON().force_refresh === true);
+  await page.locator('[data-recheck-claim]').click();
+  await request;
+  await expect(page.locator('.evidence-brief')).toContainText('Refuted by evidence');
+  await expect(page.locator('.saved-check-comparison')).toContainText('1 new, 1 removed sources');
+  await page.reload();
+  await page.locator('#claimLibrary > summary').click();
+  await page.locator('[data-library-view="saved"]').click();
+  await expect(page.locator('.saved-check-comparison')).toContainText('Not verified → Refuted by evidence');
+  await page.route(apiOrigin + '/analyze', route => route.fulfill({ status: 503, json: {} }));
+  await page.locator('[data-recheck-claim]').click();
+  await expect(page.locator('#libraryStatus')).toContainText('previous saved check is still available');
+  await expect(page.locator('.saved-check-comparison')).toContainText('1 new, 1 removed sources');
+});
+
 test('worked examples are usable without live APIs', async ({ page }) => {
   await page.route(apiOrigin + '/**', route => route.abort());
   await page.locator('.worked-examples > summary').click();

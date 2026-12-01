@@ -245,7 +245,8 @@ def record_investigation(session_id: str, claim: str, result: dict[str, Any],
           VALUES(?,?,?,?,?)""", (left, right, old["relation"], old["similarity"], now))
     conn.commit()
     conn.close()
-    cache_analysis(claim, result)
+    if not (result.get("cache_metadata") or {}).get("hit"):
+        cache_analysis(claim, result)
     return {"id": inv_id, "created_at": now, "related_count": len(related or [])}
 
 def cache_analysis(claim: str, result: dict[str, Any]) -> None:
