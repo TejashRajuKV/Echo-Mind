@@ -204,15 +204,72 @@ function initializeDemoFunctionality() {
     const imageStatus = document.getElementById('claimImageStatus');
     const imageReview = document.getElementById('imageTextReview');
     const extractedText = document.getElementById('extractedClaimText');
+    const previewPanel = document.getElementById('imagePreviewPanel');
+    const fileDetails = document.getElementById('imageFileDetails');
+    const preview = document.getElementById('claimImagePreview');
+    const compareInput = document.getElementById('compareClaimImage');
+    const compareStatus = document.getElementById('imageCompareStatus');
     const maxImageBytes = 8 * 1024 * 1024;
+    const imageTypes = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/tiff']);
+    let previewUrl;
+    let comparisonVersion = 0;
 
     imageInput.addEventListener('change', () => {
         const file = imageInput.files[0];
         const validSize = file && file.size > 0 && file.size <= maxImageBytes;
         extractImageButton.disabled = !validSize;
+        compareInput.disabled = !validSize;
+        compareInput.value = '';
+        compareStatus.textContent = '';
+        comparisonVersion += 1;
         imageReview.hidden = true;
         extractedText.value = '';
-        imageStatus.textContent = file && !validSize ? 'Choose a non-empty image up to 8 MB.' : '';
+        imageStatus.textContent = '';
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = undefined;
+        preview.hidden = true;
+        preview.removeAttribute('src');
+        previewPanel.hidden = !validSize;
+        if (!validSize) {
+            if (file) imageStatus.textContent = 'Choose a non-empty image up to 8 MB.';
+            return;
+        }
+        fileDetails.textContent = `${file.name} · ${Math.max(1, Math.round(file.size / 1024))} KB`;
+        if (imageTypes.has(file.type)) {
+            previewUrl = URL.createObjectURL(file);
+            preview.src = previewUrl;
+        }
+    });
+    preview.addEventListener('load', () => {
+        if (preview.getAttribute('src') !== previewUrl) return;
+        preview.hidden = false;
+        fileDetails.textContent += ` · ${preview.naturalWidth} × ${preview.naturalHeight} px`;
+    });
+    compareInput.addEventListener('change', async () => {
+        const version = ++comparisonVersion;
+        const original = imageInput.files[0];
+        const other = compareInput.files[0];
+        compareStatus.textContent = '';
+        if (!original || !other) return;
+        if (!other.size || other.size > maxImageBytes) {
+            compareStatus.textContent = 'Choose a non-empty comparison file up to 8 MB.';
+            return;
+        }
+        compareStatus.textContent = 'Comparing files…';
+        try {
+            let equal = original.size === other.size;
+            if (equal) {
+                const [left, right] = await Promise.all([original.arrayBuffer(), other.arrayBuffer()]);
+                const otherBytes = new Uint8Array(right);
+                equal = new Uint8Array(left).every((byte, index) => byte === otherBytes[index]);
+            }
+            if (version !== comparisonVersion) return;
+            compareStatus.textContent = equal
+                ? 'Exact file match. Compare the captions and publication dates to check context.'
+                : 'The files differ. A resize, crop, or re-save can account for the difference.';
+        } catch {
+            if (version === comparisonVersion) compareStatus.textContent = 'Could not read one of the files. Try selecting both again.';
+        }
     });
     extractImageButton.addEventListener('click', async () => {
         const file = imageInput.files[0];

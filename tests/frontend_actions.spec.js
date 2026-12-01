@@ -212,3 +212,28 @@ test('image extraction lets users review text before replacing their claim', asy
   await page.locator('#useImageClaim').click();
   await expect(page.locator('#claimInput')).toHaveValue('Corrected image claim');
 });
+
+test('image preview and exact comparison stay in the browser', async ({ page }) => {
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jN3sAAAAASUVORK5CYII=', 'base64');
+  let uploads = 0;
+  await page.route(apiOrigin + '/message/ocr', route => {
+    uploads += 1;
+    return route.abort();
+  });
+  await page.locator('.image-check > summary').click();
+  await page.locator('#claimImage').setInputFiles({ name: 'first.png', mimeType: 'image/png', buffer: png });
+  await expect(page.locator('#claimImagePreview')).toBeVisible();
+  await expect(page.locator('#imageFileDetails')).toContainText('1 × 1 px');
+  await page.locator('.image-research summary').click();
+  const comparison = page.locator('#compareClaimImage');
+  await comparison.setInputFiles({ name: 'copy.png', mimeType: 'image/png', buffer: png });
+  await expect(page.locator('#imageCompareStatus')).toContainText('Exact file match');
+  const changed = Buffer.from(png);
+  changed[changed.length - 1] ^= 1;
+  await comparison.setInputFiles({ name: 'changed.png', mimeType: 'image/png', buffer: changed });
+  await expect(page.locator('#imageCompareStatus')).toContainText('The files differ');
+  await page.locator('#claimImage').setInputFiles([]);
+  await expect(comparison).toBeDisabled();
+  await expect(page.locator('#imagePreviewPanel')).toBeHidden();
+  expect(uploads).toBe(0);
+});

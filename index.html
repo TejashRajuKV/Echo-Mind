@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Echo Mind — The Open Evidence Project</title>
-    <link rel="stylesheet" href="styles.css?v=image-claims">
+    <link rel="stylesheet" href="styles.css?v=photo-inspection">
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
     <!-- Backup Font Awesome CDN -->
@@ -224,6 +224,19 @@
                             <label for="claimImage">Screenshot or photo</label>
                             <input id="claimImage" type="file" accept="image/png,image/jpeg,image/webp,image/tiff">
                             <small>PNG, JPEG, WebP or TIFF, up to 8 MB.</small>
+                            <figure id="imagePreviewPanel" class="image-preview" hidden>
+                                <img id="claimImagePreview" alt="Preview of the selected image" hidden>
+                                <figcaption id="imageFileDetails"></figcaption>
+                            </figure>
+                            <details class="image-research">
+                                <summary>Check the photo’s context</summary>
+                                <p>Look for earlier copies. Compare their dates, captions, and publishers with the post you saw.</p>
+                                <a href="https://support.google.com/websearch/answer/1325808" target="_blank" rel="noopener noreferrer">Search by image with Google Lens ↗</a>
+                                <label for="compareClaimImage">Compare with another copy</label>
+                                <input id="compareClaimImage" type="file" accept="image/png,image/jpeg,image/webp,image/tiff" disabled>
+                                <small>File comparison runs in your browser. Resizing or re-saving can change the file.</small>
+                                <p id="imageCompareStatus" role="status"></p>
+                            </details>
                             <label><input id="imageCloudConsent" type="checkbox"> Allow Gemini to read the image if local extraction fails</label>
                             <button id="extractClaimImage" class="action-btn" type="button" disabled>Extract text</button>
                             <p id="claimImageStatus" role="status"></p>
@@ -385,6 +398,6 @@
         </div>
     </footer>
 
-    <script src="script.js?v=image-claims"></script>
+    <script src="script.js?v=photo-inspection"></script>
 </body>
 </html>

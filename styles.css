@@ -1961,6 +1961,13 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--sans); }
 .image-check-controls .action-btn { justify-self: start; }
 .image-check-controls p:empty { display: none; }
 .image-check-controls textarea { min-height: 100px; margin-bottom: .6rem; }
+.image-preview { margin: 0; }
+.image-preview img { display: block; max-width: 100%; max-height: 260px; object-fit: contain; }
+.image-preview [hidden] { display: none; }
+.image-preview figcaption { padding-top: .35rem; overflow-wrap: anywhere; font-size: .8rem; }
+.image-research { border-block: 1px solid var(--line); padding: .5rem 0; }
+.image-research summary { cursor: pointer; }
+.image-research a, .image-research label, .image-research small { display: block; margin-block: .55rem; }
 .demo-output { min-height: 275px; }
 .demo-placeholder { color: var(--muted-ink); }
 .demo-placeholder i { display: grid; place-items: center; width: 43px; height: 43px; margin-bottom: 15px; background: #f7e5dc; color: var(--coral); border-radius: 50%; }
