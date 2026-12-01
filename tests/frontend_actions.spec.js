@@ -169,3 +169,28 @@ test('export downloads cited sources', async ({ page }) => {
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/\.csv$/);
 });
+
+test('evidence tools sort, filter, copy citations, and save the completed check', async ({ page }) => {
+  await page.locator('#sourceSort').selectOption('newest');
+  await expect(page.locator('.source-card').first()).toContainText('Newer evidence');
+  await page.locator('#sourcePublisherFilter').selectOption('Example');
+  await expect(page.locator('.source-card:visible')).toHaveCount(1);
+
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async () => { throw new Error('Clipboard unavailable'); };
+  });
+  await page.locator('#copyVisibleCitations').click();
+  await expect(page.locator('#citationText')).toHaveValue('Example · Test evidence · 2025-01-01 · https://example.org/evidence');
+  await page.locator('#modalCloseBtn').click();
+
+  await page.locator('#btnShareReport').click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('#downloadCheckSnapshot').click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('echo-mind-check.txt');
+  const record = await require('node:fs/promises').readFile(await download.path(), 'utf8');
+  expect(record).toContain('Claim: A deterministic test claim');
+  expect(record).toContain('Assessment: Suspicious');
+  expect(record).toContain('https://example.org/evidence');
+  expect(record).toContain('https://example.com/evidence');
+});

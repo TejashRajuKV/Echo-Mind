@@ -983,16 +983,20 @@ function initializeDemoFunctionality() {
                 return /^[\s]*[=+@-]/.test(text) ? `'${text}` : text;
             })));
             const csv = rows.map(row => row.map(value => `"${value.replace(/"/g, '""')}"`).join(',')).join('\r\n');
-            const blob = new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' });
+            downloadText('\ufeff' + csv, 'echo-mind-evidence.csv', 'text/csv;charset=utf-8');
+        });
+
+        function downloadText(content, filename, type) {
+            const blob = new Blob([content], { type });
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.download = 'echo-mind-evidence.csv';
+            link.download = filename;
             document.body.appendChild(link);
             link.click();
             link.remove();
             window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-        });
+        }
 
         // 1. Claim Evolution Timeline Modal
         const btnEvolution = document.getElementById('btnViewEvolution');
@@ -1099,8 +1103,28 @@ function initializeDemoFunctionality() {
                         <button type="button" class="btn btn-primary" id="copyReportLink">Copy link</button>
                     </div>
                     <a class="share-preview-link" href="${escapeHTML(reportUrl)}" target="_blank" rel="noopener noreferrer">Open report preview ↗</a>
+                    <button type="button" class="action-btn" id="downloadCheckSnapshot">Download this check (.txt)</button>
                     <div class="share-copy-status" id="shareCopyStatus" aria-live="polite"></div>
                 `);
+                document.getElementById('downloadCheckSnapshot').addEventListener('click', () => {
+                    const hasSources = evidenceSources.length > 0;
+                    const assessment = hasSources ? (data.classification || 'Unverified') : 'Unverified';
+                    const explanation = hasSources ? data.explanation : 'No sources were retrieved for this check.';
+                    const citations = evidenceSources.map(source => {
+                        const stance = String(source.stance || '').toLowerCase();
+                        return `- ${formatCitation(source)} [${['supports', 'refutes'].includes(stance) ? stance : 'context'}]`;
+                    });
+                    const snapshot = [
+                        'Echo Mind evidence snapshot',
+                        `Saved: ${new Date().toISOString()}`,
+                        `Claim: ${currentClaim}`,
+                        `Assessment: ${assessment}`,
+                        explanation,
+                        'Sources',
+                        ...(citations.length ? citations : ['No sources were retrieved.']),
+                    ].filter(Boolean).join('\n\n');
+                    downloadText(snapshot, 'echo-mind-check.txt', 'text/plain;charset=utf-8');
+                });
                 document.getElementById('copyReportLink').addEventListener('click', async function() {
                     const status = document.getElementById('shareCopyStatus');
                     try {
