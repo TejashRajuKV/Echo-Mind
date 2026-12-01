@@ -238,6 +238,35 @@ test('image preview and exact comparison stay in the browser', async ({ page }) 
   expect(uploads).toBe(0);
 });
 
+test('mobile screenshot check produces a shareable evidence reply', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route(apiOrigin + '/message/ocr', route => route.fulfill({ json: { text: 'The Moon reflects sunlight.' } }));
+  await page.route(apiOrigin + '/analyze', route => route.fulfill({ json: {
+    ...analysis, classification: 'Trustworthy',
+    evidence_sources: analysis.evidence_sources.map(source => ({ ...source, stance: 'supports' })),
+  } }));
+  await page.locator('.image-check > summary').click();
+  await page.locator('#claimImage').setInputFiles({
+    name: 'sample.png', mimeType: 'image/png', buffer: Buffer.from('sample'),
+  });
+  await page.locator('#extractClaimImage').click();
+  await page.locator('#useImageClaim').click();
+  await page.locator('#checkClaim').click();
+  await expect(page.locator('.evidence-brief')).toContainText('Supported by evidence');
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async text => { window.copiedReply = text; };
+  });
+  await page.locator('#copyCheckReply').click();
+  const reply = await page.locator('#checkReplyText').inputValue();
+  expect(reply).toContain('The Moon reflects sunlight.');
+  expect(reply).toContain('https://example.org/evidence');
+  expect(reply).toContain('https://example.com/evidence');
+  expect(reply).not.toContain('sess_');
+  await page.locator('#confirmCheckReply').click();
+  await expect(page.locator('#checkReplyStatus')).toHaveText('Reply copied.');
+  expect(await page.evaluate(() => window.copiedReply)).toBe(reply);
+});
+
 test('evidence brief distinguishes conflict, no matches, and provider failure', async ({ page }) => {
   const cases = [
     [{ ...analysis, consensus: { conflict_detected: true } }, 'Evidence conflicts'],

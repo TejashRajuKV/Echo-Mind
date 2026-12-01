@@ -517,6 +517,7 @@ function initializeDemoFunctionality() {
                     <p><strong>${escapeHTML(brief.outcome)}</strong> · ${escapeHTML(formatCheckDate(brief.date))}</p>
                     ${brief.briefSources.length ? `<ul>${brief.briefSources.map(source => `<li>${renderBriefSource(source)}</li>`).join('')}</ul>` : ''}
                     <p>${escapeHTML(brief.limitation)}</p>
+                    <button class="action-btn" type="button" id="copyCheckReply">Copy reply for group chats</button>
                 </section>
                 <!-- 1. Hero Verdict Card -->
                 <div class="verdict-hero ${theme.heroClass}">
@@ -943,6 +944,7 @@ function initializeDemoFunctionality() {
             const data = await response.json();
             const brief = makeBrief(data, claim);
             demoOutput.innerHTML = sanitizeHtml(displayAnalysisResult(data, brief));
+            document.getElementById('copyCheckReply').addEventListener('click', () => showCheckReply(brief));
             bindActionToolbarEvents(data, claim);
             refreshClaimLibrary();
 
@@ -951,6 +953,35 @@ function initializeDemoFunctionality() {
             demoOutput.innerHTML = sanitizeHtml(displayError(error.message));
         }
     });
+
+    function showCheckReply(brief) {
+        const reply = [
+            `Claim: ${brief.claim}`,
+            `Echo Mind: ${brief.outcome} · ${formatCheckDate(brief.date)}`,
+            brief.limitation,
+            ...brief.briefSources.map(source => `- ${source.publisher || source.title || 'Source'}: ${source.url}`),
+        ].join('\n');
+        showModal('Reply for group chats', `
+            <label for="checkReplyText">Review the reply before copying it</label>
+            <textarea id="checkReplyText" class="check-reply-text" rows="8" readonly></textarea>
+            <button type="button" class="btn btn-primary" id="confirmCheckReply">Copy reply</button>
+            <p id="checkReplyStatus" role="status"></p>
+        `);
+        const field = document.getElementById('checkReplyText');
+        field.value = reply;
+        const status = document.getElementById('checkReplyStatus');
+        document.getElementById('confirmCheckReply').addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(reply);
+                status.textContent = 'Reply copied.';
+            } catch {
+                field.focus();
+                field.select();
+                status.textContent = 'Text selected. Use your device’s copy shortcut.';
+            }
+        });
+        field.focus();
+    }
 
     // Add Enter key support for the textarea
     claimInput.addEventListener('keypress', function(e) {
