@@ -410,8 +410,57 @@ function initializeDemoFunctionality() {
         };
     };
 
-    // Full Evidence Intelligence Engine HTML Renderer
-    function displayAnalysisResult(data) {
+    function formatCheckDate(date) {
+        return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(date));
+    }
+
+    function sourceLink(value) {
+        try {
+            const url = new URL(value);
+            return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? url.href : '';
+        } catch {
+            return '';
+        }
+    }
+
+    function renderBriefSource(source) {
+        const label = escapeHTML([source.publisher, source.title].filter(Boolean).join(' · ') || 'Source');
+        const link = sourceLink(source.url);
+        return link ? `<a href="${escapeHTML(link)}" target="_blank" rel="noopener noreferrer">${label}</a>` : label;
+    }
+
+    function makeBrief(data, claim) {
+        const sources = (data.evidence_sources || []).map(source => ({
+            publisher: String(source.publisher || ''), title: String(source.title || ''),
+            url: sourceLink(source.url), stance: source.stance,
+        }));
+        const conflict = data.consensus?.conflict_detected;
+        const outcome = !sources.length ? 'Not verified'
+            : conflict ? 'Evidence conflicts'
+            : data.classification === 'Trustworthy' ? 'Supported by evidence'
+            : data.classification === 'False' ? 'Refuted by evidence' : 'Not verified';
+        const providerFailure = Object.values(data.api_decision?.routes || {}).some(route =>
+            route.provider_status?.some(attempt => attempt.status !== 'ok'));
+        const limitation = !sources.length
+            ? providerFailure || /evidence retrieval stopped/i.test(data.explanation || '')
+                ? 'A source search failed. Try the check again later.'
+                : 'No matching evidence was retrieved. Try a more specific claim or look for the original source.'
+            : conflict ? 'Retrieved sources disagree. Open one source from each side.'
+            : outcome === 'Not verified' ? 'The retrieved evidence does not establish the claim. Look for independent sources that address it directly.'
+            : 'This assessment covers the claim as worded. Open the sources for context.';
+        const preferredStance = outcome === 'Supported by evidence' ? 'supports' : outcome === 'Refuted by evidence' ? 'refutes' : '';
+        const linked = sources.filter(source => source.url);
+        const selected = conflict
+            ? [linked.find(source => source.stance === 'supports'), linked.find(source => source.stance === 'refutes'), ...linked]
+            : [...linked.filter(source => source.stance === preferredStance), ...linked];
+        const briefSources = [...new Map(selected.filter(Boolean).map(source => [source.url, source])).values()].slice(0, 2);
+        const cachedDate = data.cache_metadata?.hit && data.cache_metadata.created_at;
+        const timestamp = cachedDate ? new Date(cachedDate) : new Date();
+        const date = Number.isFinite(timestamp.getTime()) ? timestamp.toISOString() : new Date().toISOString();
+        return { claim, date, outcome, limitation, sources, briefSources, incomplete: !sources.length && (providerFailure || /evidence retrieval stopped/i.test(data.explanation || '')) };
+    }
+
+    function displayAnalysisResult(data, brief) {
         const sources = data.evidence_sources || [];
         const hasEvidence = Array.isArray(sources) && sources.length > 0;
         const theme = getClassificationTheme(hasEvidence ? data.classification : 'Unverified');
@@ -462,6 +511,13 @@ function initializeDemoFunctionality() {
 
         return sanitizeHTML(`
             <div class="evidence-dashboard" style="text-align: left;">
+                <section class="evidence-brief" aria-labelledby="evidenceBriefTitle">
+                    <h3 id="evidenceBriefTitle">Evidence brief</h3>
+                    <p>${escapeHTML(brief.claim)}</p>
+                    <p><strong>${escapeHTML(brief.outcome)}</strong> · ${escapeHTML(formatCheckDate(brief.date))}</p>
+                    ${brief.briefSources.length ? `<ul>${brief.briefSources.map(source => `<li>${renderBriefSource(source)}</li>`).join('')}</ul>` : ''}
+                    <p>${escapeHTML(brief.limitation)}</p>
+                </section>
                 <!-- 1. Hero Verdict Card -->
                 <div class="verdict-hero ${theme.heroClass}">
                     <div class="verdict-badge-group">
@@ -885,8 +941,8 @@ function initializeDemoFunctionality() {
             }
 
             const data = await response.json();
-            console.log('Analysis result received:', data);
-            demoOutput.innerHTML = sanitizeHtml(displayAnalysisResult(data));
+            const brief = makeBrief(data, claim);
+            demoOutput.innerHTML = sanitizeHtml(displayAnalysisResult(data, brief));
             bindActionToolbarEvents(data, claim);
             refreshClaimLibrary();
 

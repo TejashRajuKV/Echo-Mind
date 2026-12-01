@@ -237,3 +237,18 @@ test('image preview and exact comparison stay in the browser', async ({ page }) 
   await expect(page.locator('#imagePreviewPanel')).toBeHidden();
   expect(uploads).toBe(0);
 });
+
+test('evidence brief distinguishes conflict, no matches, and provider failure', async ({ page }) => {
+  const cases = [
+    [{ ...analysis, consensus: { conflict_detected: true } }, 'Evidence conflicts'],
+    [{ ...analysis, evidence_sources: [] }, 'No matching evidence was retrieved'],
+    [{ ...analysis, evidence_sources: [], api_decision: { routes: {
+      live_news: { provider_status: [{ status: 'rate_limited' }] },
+    } } }, 'A source search failed'],
+  ];
+  for (const [result, message] of cases) {
+    await page.route(apiOrigin + '/analyze', route => route.fulfill({ json: result }));
+    await page.locator('#checkClaim').click();
+    await expect(page.locator('.evidence-brief')).toContainText(message);
+  }
+});
