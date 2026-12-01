@@ -2052,6 +2052,12 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--sans); }
 .evidence-brief p, .evidence-brief ul { margin: .45rem 0; }
 .evidence-brief ul, .saved-check-comparison ul { padding-left: 1.2rem; }
 .check-reply-text { display: block; width: 100%; margin-block: .6rem; }
+.worked-examples { padding: .8rem; }
+.worked-examples > summary, .worked-examples details > summary { cursor: pointer; }
+.worked-examples details { padding: .7rem 0; border-top: 1px solid var(--line); }
+.worked-examples img { display: block; max-width: min(100%, 460px); height: auto; margin-block: .5rem; }
+.worked-examples figure { margin: .5rem 0; }
+.worked-examples textarea { display: block; width: min(100%, 460px); margin-block: .4rem; }
 .library-load-claim { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; border: 0; padding: 11px 13px; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
 .library-claim-text { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .83rem; font-weight: 600; }
 .library-claim-meta { color: var(--muted-ink); font: 500 .62rem var(--mono); }

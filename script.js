@@ -199,6 +199,18 @@ function initializeDemoFunctionality() {
         return getBaseUrl() + '/analyze';
     }
 
+    const exampleText = document.getElementById('exampleScreenshotText');
+    const exampleResult = document.getElementById('sampleScreenshotResult');
+    exampleText.addEventListener('input', () => { exampleResult.textContent = ''; });
+    document.getElementById('checkSampleScreenshot').addEventListener('click', () => {
+        const wording = exampleText.value.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!]+$/, '');
+        exampleResult.textContent = wording === 'the moon makes its own light'
+            ? 'Refuted. NASA explains that moonlight is reflected sunlight.'
+            : wording === 'the moon reflects sunlight'
+                ? 'Supported. NASA explains that moonlight is reflected sunlight.'
+                : 'This example has a fixed result. Restore the sample wording or try “The Moon reflects sunlight.”';
+    });
+
     const imageInput = document.getElementById('claimImage');
     const extractImageButton = document.getElementById('extractClaimImage');
     const imageStatus = document.getElementById('claimImageStatus');

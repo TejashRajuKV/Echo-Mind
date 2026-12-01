@@ -270,7 +270,10 @@ def serve_frontend_assets(asset_path):
     # Limit static serving to the project's public UI assets.
     if asset_path in {"styles.css", "script.js"}:
         return send_from_directory(Path(__file__).parent, asset_path)
-    if asset_path in {"assets/logo.svg", "assets/echo-evidence-collage.webp"}:
+    if asset_path in {
+        "assets/logo.svg", "assets/echo-evidence-collage.webp",
+        "assets/example-moon.webp", "assets/example-earthrise.webp",
+    }:
         return send_from_directory(Path(__file__).parent, asset_path)
     return jsonify({"error": "not_found"}), 404
 

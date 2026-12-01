@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Echo Mind — The Open Evidence Project</title>
-    <link rel="stylesheet" href="styles.css?v=group-chat-reply">
+    <link rel="stylesheet" href="styles.css?v=worked-examples">
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
     <!-- Backup Font Awesome CDN -->
@@ -207,6 +207,36 @@
                 <button class="demo-example-chip" onclick="document.getElementById('claimInput').value=this.dataset.claim" data-claim="5G towers cause cancer and suppress the immune system">5G health claim</button>
             </div>
 
+            <details class="worked-examples api-routing-note">
+                <summary>Try a worked example</summary>
+                <p>Practice checks with fixed results. Reviewed December 1, 2026.</p>
+                <details>
+                    <summary>Forwarded message · Why do seasons change?</summary>
+                    <blockquote>“Summer happens because Earth is closer to the Sun.”</blockquote>
+                    <p><strong>Refuted.</strong> Earth’s tilt changes the angle of sunlight and the length of the day. The two hemispheres experience opposite seasons.</p>
+                    <a href="https://science.nasa.gov/earth/facts/" target="_blank" rel="noopener noreferrer">NASA Earth facts</a>
+                </details>
+                <details>
+                    <summary>Screenshot · Does the Moon make its own light?</summary>
+                    <img src="assets/example-moon.webp" alt="Practice screenshot claiming that the Moon makes its own light" width="760" height="270" loading="lazy">
+                    <label for="exampleScreenshotText">Review the sample transcription</label>
+                    <textarea id="exampleScreenshotText" rows="2">The Moon makes its own light.</textarea>
+                    <button class="action-btn" id="checkSampleScreenshot" type="button">Reveal worked result</button>
+                    <p id="sampleScreenshotResult" role="status"></p>
+                    <a href="https://science.nasa.gov/moon/moonlight/" target="_blank" rel="noopener noreferrer">NASA Moonlight explainer</a>
+                </details>
+                <details>
+                    <summary>Photo · When and where was Earthrise taken?</summary>
+                    <figure>
+                        <img src="assets/example-earthrise.webp" alt="Earth above the Moon’s horizon in the Apollo 8 Earthrise photograph" loading="lazy">
+                        <figcaption>Photo credit: NASA / Bill Anders</figcaption>
+                    </figure>
+                    <p><strong>Example caption:</strong> “Taken from the Moon’s surface during Apollo 11.”</p>
+                    <p><strong>Original context:</strong> Bill Anders captured this photo from Apollo 8 while orbiting the Moon on December 24, 1968.</p>
+                    <a href="https://science.nasa.gov/resource/apollo-8s-iconic-earthrise/" target="_blank" rel="noopener noreferrer">Read NASA’s original caption</a>
+                </details>
+            </details>
+
             <div class="demo-container">
                 <div class="demo-input">
                     <textarea
@@ -398,6 +428,6 @@
         </div>
     </footer>
 
-    <script src="script.js?v=group-chat-reply"></script>
+    <script src="script.js?v=worked-examples"></script>
 </body>
 </html>

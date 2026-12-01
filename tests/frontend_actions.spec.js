@@ -267,6 +267,21 @@ test('mobile screenshot check produces a shareable evidence reply', async ({ pag
   expect(await page.evaluate(() => window.copiedReply)).toBe(reply);
 });
 
+test('worked examples are usable without live APIs', async ({ page }) => {
+  await page.route(apiOrigin + '/**', route => route.abort());
+  await page.locator('.worked-examples > summary').click();
+  await page.getByText('Forwarded message · Why do seasons change?').click();
+  await expect(page.getByRole('link', { name: 'NASA Earth facts' })).toBeVisible();
+  await page.getByText('Screenshot · Does the Moon make its own light?').click();
+  await page.locator('#checkSampleScreenshot').click();
+  await expect(page.locator('#sampleScreenshotResult')).toContainText('Refuted.');
+  await page.locator('#exampleScreenshotText').fill('The Moon reflects sunlight.');
+  await page.locator('#checkSampleScreenshot').click();
+  await expect(page.locator('#sampleScreenshotResult')).toContainText('Supported.');
+  await page.getByText('Photo · When and where was Earthrise taken?').click();
+  await expect(page.getByText(/Bill Anders captured this photo/)).toBeVisible();
+});
+
 test('evidence brief distinguishes conflict, no matches, and provider failure', async ({ page }) => {
   const cases = [
     [{ ...analysis, consensus: { conflict_detected: true } }, 'Evidence conflicts'],
