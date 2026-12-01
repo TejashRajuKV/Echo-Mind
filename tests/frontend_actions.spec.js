@@ -6,7 +6,10 @@ const analysis = {
   score: 45,
   explanation: 'Mocked analysis result for deterministic browser tests.',
   evidence: 'Insufficient independent evidence.',
-  evidence_sources: [{publisher: 'Example', title: 'Test evidence', url: 'https://example.org/evidence', stance: 'neutral', authority_score: 80}],
+  evidence_sources: [
+    {publisher: 'Example', title: 'Test evidence', date: '2025-01-01', url: 'https://example.org/evidence', stance: 'neutral', authority_score: 80},
+    {publisher: 'Second publisher', title: 'Newer evidence', date: '2025-02-01', url: 'https://example.com/evidence', stance: 'neutral', authority_score: 70},
+  ],
   consensus: {
     status: 'Unverified / Insufficient Independent Evidence',
     detail: 'Test fixture contains no live evidence.',

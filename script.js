@@ -539,30 +539,37 @@ function initializeDemoFunctionality() {
                                 <option value="refutes">Refutes</option>
                                 <option value="neutral">Context</option>
                             </select>
+                            <label class="source-search-label" for="sourcePublisherFilter">Publisher</label>
+                            <select id="sourcePublisherFilter" class="source-filter">
+                                <option value="">All publishers</option>
+                            </select>
                             <label class="source-search-label" for="sourceSort">Sort</label>
                             <select id="sourceSort" class="source-filter">
                                 <option value="original">Original order</option>
                                 <option value="authority">Authority: high to low</option>
+                                <option value="newest">Newest first</option>
                             </select>
+                            <button class="action-btn" type="button" id="copyVisibleCitations">Copy visible citations</button>
                             <span id="sourceFilterCount" class="source-filter-count" aria-live="polite"></span>
                         </div>
                         <div class="sources-grid">
-                            ${sources.map(s => {
+                            ${sources.map((s, index) => {
+                                const sourceUrl = /^https?:\/\//i.test(s.url || '') ? s.url : '';
                                 const isHighAuth = (s.authority_score || 50) >= 80;
                                 const stance = ['supports', 'refutes'].includes(String(s.stance || '').toLowerCase()) ? String(s.stance).toLowerCase() : 'neutral';
                                 const authority = Number.isFinite(Number(s.authority_score)) ? Math.max(0, Math.min(100, Number(s.authority_score))) : 50;
                                 const stanceClass = stance === 'supports' ? 'stance-supports' : (stance === 'refutes' ? 'stance-refutes' : 'stance-neutral');
                                 const stanceLabel = s.stance === 'supports' ? 'SUPPORTS CLAIM' : (s.stance === 'refutes' ? 'REFUTES CLAIM' : 'NEUTRAL CONTEXT');
                                 return `
-                                    <div class="source-card" data-source-stance="${stance}" data-source-authority="${authority}">
+                                    <div class="source-card" data-source-index="${index}" data-source-stance="${stance}" data-source-authority="${authority}">
                                         <div>
                                             <div class="source-card-header">
                                                 <div class="source-publisher">
                                                     <i class="fas fa-globe" style="color: #94a3b8; margin-right: 0.3rem;"></i>
-                                                    ${s.publisher || 'Verified Source'}
+                                                    ${escapeHTML(s.publisher || 'Unknown publisher')}
                                                 </div>
-                                                <span class="source-authority-badge ${isHighAuth ? 'auth-tier-high' : ''}" title="${s.authority_tier || ''}">
-                                                    ${s.authority_score || 50}/100 Auth
+                                                <span class="source-authority-badge ${isHighAuth ? 'auth-tier-high' : ''}" title="${escapeHTML(s.authority_tier)}">
+                                                    ${authority}/100 Auth
                                                 </span>
                                             </div>
                                             
@@ -570,19 +577,19 @@ function initializeDemoFunctionality() {
                                                 ${stanceLabel}
                                             </div>
 
-                                            <div class="source-title">${s.title || ''}</div>
+                                            <div class="source-title">${escapeHTML(s.title)}</div>
                                             
                                             ${s.excerpt ? `
                                                 <div class="source-excerpt">
-                                                    "${s.excerpt}"
+                                                    "${escapeHTML(s.excerpt)}"
                                                 </div>
                                             ` : ''}
                                         </div>
 
                                         <div class="source-footer">
-                                            <span>${s.date ? `<i class="far fa-calendar-alt"></i> ${s.date}` : (s.authority_tier || 'Verified')}</span>
-                                            ${s.url ? `
-                                                <a href="${s.url}" target="_blank" rel="noopener noreferrer" class="source-link">
+                                            <span>${s.date ? `<i class="far fa-calendar-alt"></i> ${escapeHTML(s.date)}` : 'Date unavailable'}</span>
+                                            ${sourceUrl ? `
+                                                <a href="${escapeHTML(sourceUrl)}" target="_blank" rel="noopener noreferrer" class="source-link">
                                                     View Source <i class="fas fa-external-link-alt"></i>
                                                 </a>
                                             ` : '<span style="color: #94a3b8;">Direct Record</span>'}
@@ -898,33 +905,73 @@ function initializeDemoFunctionality() {
         const sourceGrid = document.querySelector('#demoOutput .sources-grid');
         const sourceSearch = document.getElementById('sourceSearch');
         const sourceStanceFilter = document.getElementById('sourceStanceFilter');
+        const sourcePublisherFilter = document.getElementById('sourcePublisherFilter');
         const sourceSort = document.getElementById('sourceSort');
         const sourceFilterCount = document.getElementById('sourceFilterCount');
         const sourceCards = sourceGrid ? Array.from(sourceGrid.querySelectorAll('.source-card')) : [];
+        const evidenceSources = data.evidence_sources || [];
+        const sourceForCard = card => evidenceSources[Number(card.dataset.sourceIndex)];
+        const publisherFor = source => String(source.publisher || 'Unknown publisher').trim() || 'Unknown publisher';
+        const publishers = [...new Set(evidenceSources.map(publisherFor))];
+        publishers.sort((a, b) => a.localeCompare(b));
+        publishers.forEach(publisher => sourcePublisherFilter?.add(new Option(publisher, publisher)));
+        const copyCitations = document.getElementById('copyVisibleCitations');
+        const sourceDate = card => {
+            const date = Date.parse(sourceForCard(card).date);
+            return Number.isFinite(date) ? date : -Infinity;
+        };
 
         function updateSourceList() {
             if (!sourceGrid) return;
             const query = (sourceSearch?.value || '').trim().toLocaleLowerCase();
             const stance = sourceStanceFilter?.value || 'all';
+            const publisher = sourcePublisherFilter?.value;
             sourceCards.forEach(card => {
                 const matchesText = !query || card.textContent.toLocaleLowerCase().includes(query);
                 const matchesStance = stance === 'all' || card.dataset.sourceStance === stance;
-                card.hidden = !(matchesText && matchesStance);
+                card.hidden = !(matchesText && matchesStance && (!publisher || publisher === publisherFor(sourceForCard(card))));
             });
             if (sourceSort?.value === 'authority') {
                 sourceCards.slice().sort((a, b) => Number(b.dataset.sourceAuthority) - Number(a.dataset.sourceAuthority))
+                    .forEach(card => sourceGrid.appendChild(card));
+            } else if (sourceSort?.value === 'newest') {
+                sourceCards.slice().sort((a, b) => sourceDate(b) - sourceDate(a))
                     .forEach(card => sourceGrid.appendChild(card));
             } else {
                 sourceCards.forEach(card => sourceGrid.appendChild(card));
             }
             const visibleCount = sourceCards.filter(card => !card.hidden).length;
             if (sourceFilterCount) sourceFilterCount.textContent = `${visibleCount} of ${sourceCards.length}`;
+            if (copyCitations) copyCitations.disabled = visibleCount === 0;
         }
 
-        [sourceSearch, sourceStanceFilter, sourceSort].forEach(control => {
+        [sourceSearch, sourceStanceFilter, sourcePublisherFilter, sourceSort].forEach(control => {
             control?.addEventListener(control === sourceSearch ? 'input' : 'change', updateSourceList);
         });
         updateSourceList();
+
+        const formatCitation = source => [
+            publisherFor(source), source.title, source.date || 'Date unavailable', source.url,
+        ].filter(Boolean).join(' · ');
+        copyCitations?.addEventListener('click', async () => {
+            const citations = Array.from(sourceGrid.children)
+                .filter(card => !card.hidden)
+                .map(card => formatCitation(sourceForCard(card)))
+                .join('\n');
+            try {
+                await navigator.clipboard.writeText(citations);
+                if (copyCitations.isConnected) {
+                    updateSourceList();
+                    sourceFilterCount.textContent += ' · Citations copied';
+                }
+            } catch {
+                if (!copyCitations.isConnected) return;
+                showModal('Visible citations', '<label for="citationText">Select and copy the citations below.</label><textarea id="citationText" readonly rows="8" style="width:100%"></textarea>');
+                const field = document.getElementById('citationText');
+                field.value = citations;
+                field.select();
+            }
+        });
 
         const exportEvidenceButton = document.getElementById('btnExportEvidence');
         exportEvidenceButton?.addEventListener('click', function() {
