@@ -1956,6 +1956,11 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--sans); }
 .demo-input textarea { display: block; width: 100%; min-height: 210px; max-height: 420px; box-sizing: border-box; padding: 8px 4px 14px; overflow-y: auto; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); font: 500 1.2rem/1.6 var(--display); resize: vertical; }
 .demo-input textarea:focus { outline: none; box-shadow: none; border-bottom-color: var(--blue); }
 .demo-input .btn { margin-top: 16px; }
+.image-check-controls { display: grid; gap: .65rem; padding: 12px; }
+.image-check-controls input[type="file"] { width: 100%; }
+.image-check-controls .action-btn { justify-self: start; }
+.image-check-controls p:empty { display: none; }
+.image-check-controls textarea { min-height: 100px; margin-bottom: .6rem; }
 .demo-output { min-height: 275px; }
 .demo-placeholder { color: var(--muted-ink); }
 .demo-placeholder i { display: grid; place-items: center; width: 43px; height: 43px; margin-bottom: 15px; background: #f7e5dc; color: var(--coral); border-radius: 50%; }

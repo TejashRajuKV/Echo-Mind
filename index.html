@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Echo Mind — The Open Evidence Project</title>
-    <link rel="stylesheet" href="styles.css?v=20261027-unverified-state">
+    <link rel="stylesheet" href="styles.css?v=image-claims">
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
     <!-- Backup Font Awesome CDN -->
@@ -218,6 +218,22 @@
                     <button id="checkClaim" class="btn btn-primary">
                         <i class="fas fa-search"></i> Analyze Claim
                     </button>
+                    <details class="api-routing-note image-check">
+                        <summary><i class="fas fa-image" aria-hidden="true"></i> Check from an image</summary>
+                        <div class="image-check-controls">
+                            <label for="claimImage">Screenshot or photo</label>
+                            <input id="claimImage" type="file" accept="image/png,image/jpeg,image/webp,image/tiff">
+                            <small>PNG, JPEG, WebP or TIFF, up to 8 MB.</small>
+                            <label><input id="imageCloudConsent" type="checkbox"> Allow Gemini to read the image if local extraction fails</label>
+                            <button id="extractClaimImage" class="action-btn" type="button" disabled>Extract text</button>
+                            <p id="claimImageStatus" role="status"></p>
+                            <div id="imageTextReview" hidden>
+                                <label for="extractedClaimText">Review the extracted text and keep the claim you want to check</label>
+                                <textarea id="extractedClaimText" rows="4"></textarea>
+                                <button id="useImageClaim" class="action-btn" type="button">Use as claim</button>
+                            </div>
+                        </div>
+                    </details>
                 </div>
 
                 <div class="demo-output" id="demoOutput">
@@ -369,6 +385,6 @@
         </div>
     </footer>
 
-    <script src="script.js?v=check-download"></script>
+    <script src="script.js?v=image-claims"></script>
 </body>
 </html>

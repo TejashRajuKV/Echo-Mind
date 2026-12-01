@@ -912,11 +912,13 @@ def investigation_provenance_endpoint(investigation_id):
 @app.route("/message/ocr", methods=["POST"])
 @rate_limited
 def message_ocr_endpoint():
+    from ocr_support import MAX_IMAGE_BYTES
+    request.max_content_length = MAX_IMAGE_BYTES + 64 * 1024
     if "image" not in request.files:
         return jsonify({"error": "bad_request", "message": "Upload an image in the 'image' field."}), 400
     try:
         from ocr_support import extract_upload
-        return jsonify(extract_upload(request.files["image"]))
+        return jsonify(extract_upload(request.files["image"], allow_cloud=request.form.get("allow_cloud") == "1"))
     except ValueError as exc:
         return jsonify({"error": "bad_request", "message": str(exc)}), 400
     except RuntimeError as exc:

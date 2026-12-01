@@ -199,6 +199,63 @@ function initializeDemoFunctionality() {
         return getBaseUrl() + '/analyze';
     }
 
+    const imageInput = document.getElementById('claimImage');
+    const extractImageButton = document.getElementById('extractClaimImage');
+    const imageStatus = document.getElementById('claimImageStatus');
+    const imageReview = document.getElementById('imageTextReview');
+    const extractedText = document.getElementById('extractedClaimText');
+    const maxImageBytes = 8 * 1024 * 1024;
+
+    imageInput.addEventListener('change', () => {
+        const file = imageInput.files[0];
+        const validSize = file && file.size > 0 && file.size <= maxImageBytes;
+        extractImageButton.disabled = !validSize;
+        imageReview.hidden = true;
+        extractedText.value = '';
+        imageStatus.textContent = file && !validSize ? 'Choose a non-empty image up to 8 MB.' : '';
+    });
+    extractImageButton.addEventListener('click', async () => {
+        const file = imageInput.files[0];
+        if (!file) return;
+        if (file.size > maxImageBytes) {
+            imageStatus.textContent = 'Choose an image up to 8 MB.';
+            return;
+        }
+        const form = new FormData();
+        form.append('image', file);
+        const consent = document.getElementById('imageCloudConsent');
+        if (consent.checked) form.append('allow_cloud', '1');
+        imageInput.disabled = extractImageButton.disabled = consent.disabled = true;
+        imageReview.hidden = true;
+        imageStatus.textContent = 'Reading the image…';
+        try {
+            const response = await fetch(getBaseUrl() + '/message/ocr', { method: 'POST', body: form });
+            if (response.status === 413) throw new Error('The upload is too large for the server.');
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.message || 'Image extraction is unavailable. Try again or type the claim.');
+            if (typeof result.text !== 'string' || !result.text.trim()) throw new Error('No readable text found. Try a sharper screenshot.');
+            extractedText.value = result.text.trim();
+            imageReview.hidden = false;
+            imageStatus.textContent = 'Compare the text with the image before using it as a claim.';
+            extractedText.focus();
+        } catch (error) {
+            imageStatus.textContent = error.message || 'Image extraction failed.';
+        } finally {
+            imageInput.disabled = consent.disabled = false;
+            extractImageButton.disabled = !imageInput.files.length;
+        }
+    });
+    document.getElementById('useImageClaim').addEventListener('click', () => {
+        const text = extractedText.value.trim();
+        if (!text) {
+            imageStatus.textContent = 'Keep the text of the claim you want to check.';
+            return;
+        }
+        claimInput.value = text;
+        imageStatus.textContent = 'Claim copied. Select Analyze Claim to check it against sources.';
+        claimInput.focus();
+    });
+
     const SAVED_CLAIMS_KEY = 'echomind_saved_claims';
     let recentChecks = [];
     let libraryView = 'recent';

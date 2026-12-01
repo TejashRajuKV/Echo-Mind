@@ -194,3 +194,21 @@ test('evidence tools sort, filter, copy citations, and save the completed check'
   expect(record).toContain('https://example.org/evidence');
   expect(record).toContain('https://example.com/evidence');
 });
+
+test('image extraction lets users review text before replacing their claim', async ({ page }) => {
+  await page.route(apiOrigin + '/message/ocr', async route => {
+    expect(route.request().postData()).toContain('claim.png');
+    expect(route.request().postData()).not.toContain('allow_cloud');
+    await route.fulfill({ json: { text: 'Extracted claim from the image' } });
+  });
+  await page.locator('.image-check > summary').click();
+  await page.locator('#claimImage').setInputFiles({
+    name: 'claim.png', mimeType: 'image/png', buffer: Buffer.from('mock image'),
+  });
+  await page.locator('#extractClaimImage').click();
+  await expect(page.locator('#extractedClaimText')).toHaveValue('Extracted claim from the image');
+  await expect(page.locator('#claimInput')).toHaveValue('A deterministic test claim');
+  await page.locator('#extractedClaimText').fill('Corrected image claim');
+  await page.locator('#useImageClaim').click();
+  await expect(page.locator('#claimInput')).toHaveValue('Corrected image claim');
+});
